@@ -52,3 +52,7 @@ python ml_option_pricing.py
 ```
 
 A detailed write-up is in `3_ml_option_pricing.pdf`.
+
+---
+
+Bilal Ashraf · Master's Degree in Mathematical Engineering, Université Côte d'Azur
