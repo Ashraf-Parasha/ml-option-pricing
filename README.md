@@ -5,6 +5,8 @@ The test is run on a European call, where Black-Scholes gives the exact price.
 
 ![Results](ml_pricing.png)
 
+🇫🇷 [French version of this project](https://github.com/Ashraf-Parasha/prix-options-reseau-neurones)
+
 ## Method
 
 - **Black-Scholes**: closed-form reference price.
