@@ -5,7 +5,7 @@ The test is run on a European call, where Black-Scholes gives the exact price.
 
 ![Results](ml_pricing.png)
 
-🇫🇷 [French version of this project](https://github.com/Ashraf-Parasha/prix-options-reseau-neurones)
+📄 [PDF report (3 pages)](3_ml_option_pricing.pdf) · 🇫🇷 [French version of this project](https://github.com/Ashraf-Parasha/prix-options-reseau-neurones)
 
 ## Method
 
@@ -51,7 +51,7 @@ pip install numpy scipy scikit-learn matplotlib
 python ml_option_pricing.py
 ```
 
-A detailed write-up is in `3_ml_option_pricing.pdf`.
+A detailed write-up is in the [PDF report](3_ml_option_pricing.pdf).
 
 ---
 
