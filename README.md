@@ -5,7 +5,7 @@ The test is run on a European call, where Black-Scholes gives the exact price.
 
 ![Results](ml_pricing.png)
 
-📄 [PDF report (3 pages)](3_ml_option_pricing.pdf) · 🇫🇷 [French version of this project](https://github.com/Ashraf-Parasha/prix-options-reseau-neurones)
+📄 [PDF report (4 pages)](3_ml_option_pricing.pdf) · [LaTeX](3_ml_option_pricing.tex) · 🇫🇷 [French version of this project](https://github.com/Ashraf-Parasha/prix-options-reseau-neurones)
 
 ## Method
 
@@ -35,7 +35,7 @@ Neural network on 20,000 unseen test options:
 | Mean relative error (options worth more than 1% of strike) | 1.31% |
 
 Time to price 20,000 options (2-core machine, indicative): Black-Scholes 3 ms, neural network
-26 ms, Monte Carlo with 100,000 paths per option 57 s. The network is about 2,000 times faster
+26 ms, Monte Carlo with 100,000 paths per option 57 s (extrapolated from 200 options). The network is about 2,000 times faster
 than Monte Carlo.
 
 ## Limitations

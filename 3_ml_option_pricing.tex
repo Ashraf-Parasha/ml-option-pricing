@@ -1,0 +1,150 @@
+% Compile with XeLaTeX or Tectonic from the repository root.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\usepackage[a4paper,margin=2.2cm,top=2.2cm,bottom=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array,titlesec,fancyhdr}
+\usepackage[hidelinks,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={Can a neural network price a European call accurately?},pdflang={en}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{2em}
+\newcommand{\programme}{Master’s Degree in Mathematical Engineering}
+\newcommand{\university}{Université Côte d’Azur}
+\newcommand{\institution}{\programme\ \textperiodcentered\ \university}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancyfoot[L]{\footnotesize\institution}
+\fancyfoot[R]{\footnotesize\thepage}
+
+\titleformat{\section}[block]{\Large\bfseries}{\thesection.}{0.6em}{}[\vspace{0.1em}\titlerule]
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1em}{0.4em}
+\newcommand{\reporttitle}[3]{%
+  {\large\bfseries #1}\\[0.15em]
+  {\small\institution}\par
+  \vspace{0.4em}\rule{\linewidth}{0.8pt}\par\vspace{0.8em}
+  \begin{center}
+    {\Large\bfseries #2\par}\vspace{0.4em}
+    {\large\itshape #3\par}\vspace{0.3em}
+
+  \end{center}
+  \vspace{-0.2em}\rule{\linewidth}{0.4pt}\par\vspace{0.4em}}
+\newcommand{\keybox}[1]{%
+  \par\smallskip\begingroup\setlength{\fboxrule}{0.75pt}\setlength{\fboxsep}{8pt}%
+  \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{#1}}\par\endgroup}
+\newcommand{\note}[1]{\par\bigskip\keybox{#1}}
+\newcommand{\fig}[2]{\par\medskip\centerline{\includegraphics[width=#1\linewidth]{#2.pdf}}\par\medskip}
+\renewcommand{\arraystretch}{1.4}
+
+\newcommand{\chart}[2]{\begin{center}\includegraphics[width=#1\linewidth]{ml_pricing.png}\par\smallskip
+\begin{minipage}{0.94\linewidth}\small\textbf{Figure 1.} #2\end{minipage}\end{center}}
+\begin{document}
+\reporttitle{Bilal Ashraf}
+  {Can a neural network price a European call accurately?}
+  {Comparing Black--Scholes, Monte Carlo and a neural network}
+\keybox{\textbf{In brief.} On 20,000 unseen options the network’s mean absolute error is 0.106\% of strike. In the original benchmark, inference takes 26 ms against an estimated 57 s for Monte Carlo. The exact Black--Scholes formula remains the fastest method for this contract.}
+\section{Research question}
+An option desk may need to revalue thousands of contracts after a market move. A simulation estimates each price from many possible outcomes. A trained network instead approximates the relationship between the inputs and the price. How accurate is that approximation and where does the speed comparison matter?
+\section{The three methods}
+\textbf{Black--Scholes.} For a European call on a non-dividend-paying stock with constant volatility and interest rate, the model gives a closed-form price. It provides the reference values for both training and evaluation.
+
+\textbf{Monte Carlo.} Simulate the stock at maturity, calculate the payoff in each scenario and average its discounted value. This procedure extends to more complicated products. Its sampling error typically shrinks in proportion to $1/\sqrt{N}$.
+
+\textbf{Neural network.} A multilayer perceptron learns a function from examples. Each hidden layer applies an affine transformation followed by a nonlinear activation. Once the weights are fitted, each prediction uses a fixed sequence of operations.
+\subsection{A reference contract}
+Consider a stock price and strike of 100, a one-year maturity, volatility of 20\% and an annual continuously compounded rate of 3\%. At maturity the option pays $\max(S_T-K,0)$. The exact model price today is 9.4134.
+
+This single contract checks the Monte Carlo implementation. A second experiment evaluates the network over a broad set of contracts. Those two error measurements answer different questions.
+
+\clearpage
+\section{Building the experiment}
+\subsection{Reference price and simulation}
+With spot $S$, strike $K$, maturity $T$, rate $r$ and volatility $\sigma$, the closed-form price is
+\[
+ C=S\Phi(d_1)-K e^{-rT}\Phi(d_2),\qquad
+ d_{1,2}=\frac{\log(S/K)+(r\pm \sigma^2/2)T}{\sigma\sqrt T}.
+\]
+Here $\Phi$ is the standard normal distribution function. For a standard normal draw $Z_i$, the terminal stock price and the Monte Carlo estimator are
+\[
+ S_T^{(i)}=S\exp\!\left((r-\tfrac12\sigma^2)T+\sigma\sqrt T Z_i\right),
+ \quad \widehat C_N=\frac{e^{-rT}}N\sum_{i=1}^{N}(S_T^{(i)}-K)^+.
+\]
+We estimate the standard error from the sample standard deviation of discounted payoffs divided by $\sqrt N$.
+\subsection{Reducing the number of inputs}
+Scaling spot and strike together scales the call price by the same factor. The network therefore takes four inputs and learns $C/K$ as a function of $S/K,T,\sigma,r$. The price in currency units is recovered by multiplying the prediction by $K$.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Uniformly sampled input & Minimum & Maximum\\\midrule
+Moneyness $S/K$ &0.60&1.40\\
+Maturity in years &0.10&2.00\\
+Annual volatility &10\%&60\%\\
+Annual interest rate &0\%&6\%\\\bottomrule
+\end{tabular}
+\end{center}
+\subsection{Training and evaluation}
+The script generates 100,000 training examples and 20,000 separate test examples. Input scaling is fitted on training inputs. Two hidden layers of 64 ReLU units feed one output. Early stopping uses a validation portion of the training sample.
+\begin{verbatim}
+scaler = StandardScaler().fit(x_train)
+model = MLPRegressor(hidden_layer_sizes=(64, 64), activation="relu",
+                     max_iter=200, early_stopping=True, random_state=42)
+model.fit(scaler.transform(x_train), y_train)
+pred = model.predict(scaler.transform(x_test))
+\end{verbatim}
+
+\clearpage
+\section{Accuracy}
+\subsection{Monte Carlo convergence}
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}\toprule
+Paths & Price & Standard error & Absolute gap\\\midrule
+1,000 &8.8811&0.4293&0.5323\\
+10,000 &9.3590&0.1421&0.0544\\
+100,000 &9.3936&0.0449&0.0198\\
+1,000,000 &9.4200&0.0141&0.0066\\\bottomrule
+\end{tabular}
+\end{center}
+Increasing the path count tenfold divides the standard error by approximately $\sqrt{10}$. A particular draw can still move away from the reference price.
+\chart{.97}{The left panel compares simulated standard errors with the theoretical convergence rate. The right panel shows signed neural network errors as percentages of strike.}
+\subsection{Network performance on unseen options}
+Let $y_i=C_i/K_i$ and $e_i=\widehat{y}_i-y_i$. The mean absolute error averages $|e_i|$, whereas the root mean squared error gives more weight to large misses. We report relative errors only for $y_i>0.01$ to avoid dividing by nearly zero prices.
+\begin{center}
+\begin{tabular}{@{}lr@{}}\toprule
+Metric & Test result\\\midrule
+$R^2=1-\sum_i e_i^2/\sum_i(y_i-\bar y)^2$ &0.99992\\
+Mean absolute error &0.106\% of strike\\
+Root mean squared error &0.134\% of strike\\
+99th percentile of absolute error &0.351\% of strike\\
+Mean relative error on the selected subset &1.31\%\\\bottomrule
+\end{tabular}
+\end{center}
+For a strike of 100, a normalised error of 0.106\% corresponds to about 11 cents. The relative-error subset contains about 89\% of the test sample.
+
+\clearpage
+\section{What does the speed gain measure?}
+\subsection{Original timing experiment}
+The original two-core benchmark compared 20,000 prices after a one-off training time of 12.5 seconds. Black--Scholes and neural inference were timed on the entire batch. Monte Carlo used 100,000 paths per contract and was timed on 200 contracts.
+\begin{center}
+\begin{tabular}{@{}llr@{}}\toprule
+Method & Timing basis & Time for 20,000 prices\\\midrule
+Black--Scholes & Measured &3 ms\\
+Neural network & Measured after training &26 ms\\
+Monte Carlo & Extrapolated from 200 prices &57 s\\\bottomrule
+\end{tabular}
+\end{center}
+The projection multiplies elapsed time by $20{,}000/200=100$. Dividing 57 seconds by 0.026 seconds gives roughly 2,200, consistent with the rounded description of a 2,000-fold gain. Actual timings depend on hardware, software and batching.
+\subsection{Interpreting the error}
+For the reference call, the Monte Carlo standard error at 100,000 paths is about 4.5 cents. The network’s mean absolute error describes a distribution of different options. A direct ranking of accuracy would require evaluating both methods on the same contracts with the same loss function.
+
+An out-of-the-money call can have a very small premium. A small absolute discrepancy may then represent a large fraction of its value. This is why the relative error requires its own denominator and a clearly stated filter.
+\keybox{\textbf{Decision.} For this European call the formula is exact under the model and faster than the network. The experiment demonstrates the potential of learned approximations for repeated valuation when a comparable analytical shortcut is unavailable.}
+\section{Limitations and replication}
+The network learns synthetic prices. Market calibration, prices outside the sampled ranges and arbitrage constraints remain untested. Price accuracy alone cannot establish that sensitivities are stable or that the price is convex in strike. Training on noisy simulation labels for Asian or barrier options would provide a stronger test.
+
+Run \texttt{python ml\_option\_pricing.py} with NumPy, SciPy, scikit-learn and Matplotlib. The script uses seed 42. Reruns should compare accuracy separately from timing.
+
+
+\end{document}
