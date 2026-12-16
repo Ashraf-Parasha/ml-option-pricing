@@ -142,7 +142,7 @@ For the reference call, the Monte Carlo standard error at 100,000 paths is about
 An out-of-the-money call can have a very small premium. A small absolute discrepancy may then represent a large fraction of its value. This is why the relative error requires its own denominator and a clearly stated filter.
 \keybox{\textbf{Decision.} For this European call the formula is exact under the model and faster than the network. The experiment demonstrates the potential of learned approximations for repeated valuation when a comparable analytical shortcut is unavailable.}
 \section{Limitations and replication}
-The network learns synthetic prices. Market calibration, prices outside the sampled ranges and arbitrage constraints remain untested. Price accuracy alone cannot establish that sensitivities are stable or that the price is convex in strike. Training on noisy simulation labels for Asian or barrier options would provide a stronger test.
+For a European call without dividends, $\max(0,S-Ke^{-rT})\leq C\leq S$. Of the 20,000 raw predictions, 430 fall outside these bounds, including 135 negative prices. Clipping to this interval reduces mean absolute error from 0.106\% to 0.104\% of strike. Monotonicity, convexity and performance on market data remain untested.
 
 Run \texttt{python ml\_option\_pricing.py} with NumPy, SciPy, scikit-learn and Matplotlib. The script uses seed 42. Reruns should compare accuracy separately from timing.
 

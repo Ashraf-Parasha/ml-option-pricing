@@ -34,6 +34,8 @@ Neural network on 20,000 unseen test options:
 | 99th percentile of the absolute error | 0.351% of strike |
 | Mean relative error (options worth more than 1% of strike) | 1.31% |
 
+Of the 20,000 test predictions, 430 violate the call price bounds, including 135 negative prices. Clipping to the admissible interval reduces mean absolute error from 0.106% to 0.104% of strike. The table shows raw scores.
+
 Time to price 20,000 options (2-core machine, indicative): Black-Scholes 3 ms, neural network
 26 ms, Monte Carlo with 100,000 paths per option 57 s (extrapolated from 200 options). The network is about 2,000 times faster
 than Monte Carlo.

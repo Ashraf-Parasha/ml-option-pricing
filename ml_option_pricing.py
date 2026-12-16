@@ -86,6 +86,16 @@ def main():
     train_time = time.perf_counter() - start
 
     pred = model.predict(scaler.transform(x_test))
+    # Keep the raw predictions for a separate, comparable benchmark.
+    m, t, _, rate = x_test.T
+    lower = np.maximum(0.0, m - np.exp(-rate * t))
+    upper = m
+    bounded = np.clip(pred, lower, upper)
+    assert np.all((bounded >= lower) & (bounded <= upper))
+    outside = (pred < lower - 1e-12) | (pred > upper + 1e-12)
+    print("Negative prices:", int((pred < 0).sum()))
+    print("Outside bounds:", int(outside.sum()))
+    print("Projected MAE (% of strike):", round(float(np.abs(bounded - y_test).mean() * 100), 5))
     err = pred - y_test
     liquid = y_test > 0.01                      # options worth more than 1% of the strike
     print(f"\n--- Neural network (2 x 64 neurons, {N_TRAIN:,} training prices) ---")
